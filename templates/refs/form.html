@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}{{ config.edit_title }}{% else %}{{ config.add_title }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{% if is_edit %}{{ config.edit_title }}{% else %}{{ config.add_title }}{% endif %}</h1>
+        <p class="muted">Раздел «{{ config.title }}».</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'catalog:ref_list' table %}" class="btn">Назад к списку</a>
+    </div>
+</div>
+
+<div class="card form-card">
+    {% if form.non_field_errors %}
+    <div class="message message-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <form method="post" class="form-stack">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-row {% if field.field.widget.input_type == 'checkbox' %}checkbox-row{% endif %}">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<small class="help-text">{{ field.help_text }}</small>{% endif %}
+            {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        {% if table == 'book' %}
+        <p class="help-text">Связи книги с авторами, жанрами и акциями сохраняются вместе с книгой.</p>
+        {% endif %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{% if is_edit %}Сохранить изменения{% else %}Добавить{% endif %}</button>
+            <a href="{% url 'catalog:ref_list' table %}" class="btn">Отмена</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

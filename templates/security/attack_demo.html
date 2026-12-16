@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}Защита от атак{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Защита от атак</h1>
+        <p class="muted">Демонстрация внедрения в запрос к базе данных и защиты от него на примере собственного приложения.</p>
+    </div>
+</div>
+
+<div class="card">
+    {% if protected %}
+    <h2>Защита включена</h2>
+    <p>Значение поиска передаётся в запрос отдельно от его текста (параметром). Специальные символы воспринимаются как обычный текст и не меняют смысл запроса.</p>
+    {% else %}
+    <h2>Защита выключена (уязвимый режим)</h2>
+    <p>Текст запроса собирается склейкой строк: введённое значение попадает прямо внутрь запроса. Например, можно ввести строку, которая закроет условие поиска и выведет данные клиентов вместо книг.</p>
+    {% endif %}
+    <form method="post" action="{% url 'catalog:attack_demo_toggle' %}">
+        {% csrf_token %}
+        {% if protected %}
+        <button type="submit" class="btn">Выключить защиту (показать уязвимость)</button>
+        {% else %}
+        <button type="submit" class="btn btn-primary">Включить защиту</button>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <h2>Поиск по названию книги</h2>
+    <form method="get" action="{% url 'catalog:attack_demo' %}" class="security-form">
+        <div class="form-row">
+            <label for="q">Строка поиска</label>
+            <input type="text" id="q" name="q" class="input" value="{{ query }}" placeholder="Введите название книги или пример атаки">
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Проверить</button>
+            <button type="button" class="btn" id="insert-attack" data-payload="{{ attack_example }}">Подставить пример атаки</button>
+        </div>
+    </form>
+</div>
+
+{% if submitted %}
+<div class="card">
+    <h2>Результат {% if protected %}защищённого{% else %}уязвимого{% endif %} поиска</h2>
+    {% if error %}
+    <div class="message message-error">{{ error }}</div>
+    {% endif %}
+    {% if rows %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Код / идентификатор</th>
+                <th>Название / данные</th>
+                <th>Цена / значение</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.c1|ru_number }}</td>
+                <td>{{ row.c2|ru_value }}</td>
+                <td>{{ row.c3|ru_number }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% elif not error %}
+    <p class="result-empty">Ничего не найдено.{% if protected %} Строка обработана как обычный текст названия — внедрение не сработало.{% endif %}</p>
+    {% endif %}
+    {% if not protected and rows %}
+    <p class="help-text">Если в таблице вместо книг появились коды, имена клиентов и значения скидок — внедрение сработало и поиск показал чужие данные.</p>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>Как показать</h2>
+    <ol class="order-steps">
+        <li>Оставьте защиту выключенной (так она настроена по умолчанию). Нажмите «Подставить пример атаки» и «Проверить» — в таблице появятся коды, имена клиентов и их скидки. Поиск взломан.</li>
+        <li>Нажмите «Включить защиту».</li>
+        <li>Снова нажмите «Подставить пример атаки» и «Проверить» — та же строка теперь считается обычным названием книги, поэтому ничего не найдено.</li>
+        <li>Откройте «Журнал запросов»: видно, что в защищённом режиме запрос выполнен с параметром, а не со склеенной строкой.</li>
+    </ol>
+    <p class="help-text">Для безопасности уязвимый запрос выполняется в режиме только для чтения, поэтому через него нельзя изменить или удалить данные.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% load bookstore_tags %}
+{% if key == 'price' or key == 'avg_price' or key == 'total_spent' or key == 'total_amount' or key == 'discounted_amount' or key == 'line_total' or key == 'purchase_price' or key == 'sale_price' %}
+{{ value|ru_money }}
+{% elif key == 'sale_date' or key == 'supply_date' or key == 'start_date' or key == 'end_date' or key == 'log_date' or key == 'change_date' or key == 'review_date' %}
+{{ value|ru_date }}
+{% elif key == 'books_count' or key == 'book_id' or key == 'client_id' or key == 'sale_id' or key == 'supply_id' or key == 'promotion_id' or key == 'supplier_id' or key == 'publisher_id' or key == 'author_id' or key == 'genre_id' or key == 'language_id' or key == 'sale_item_id' or key == 'supply_item_id' or key == 'page_count' or key == 'stock_quantity' or key == 'personal_discount_percent' or key == 'discount_percent' %}
+{{ value|ru_number }}
+{% else %}
+{{ value|ru_value }}
+{% endif %}

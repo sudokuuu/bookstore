@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Ввод через представления{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Ввод через представления</h1>
+        <p class="muted">Добавление данных в базу через представления. Проверки выполняет сама база данных.</p>
+    </div>
+</div>
+
+<div class="cards-grid">
+    {% if is_admin %}
+    <div class="card section-card">
+        <h2>Клиенты: локальная проверка</h2>
+        <p>Ввод клиентов через представление со скидкой от 10 процентов. Проверяется только условие самого представления.</p>
+        <a href="{% url 'catalog:clients_local' %}" class="btn btn-primary">Открыть</a>
+    </div>
+    {% endif %}
+    <div class="card section-card">
+        <h2>Клиенты: каскадная проверка</h2>
+        <p>Ввод клиентов через представление со скидкой от 10 процентов. Проверяются условия представления и базового представления.</p>
+        <a href="{% url 'catalog:clients_cascaded' %}" class="btn btn-primary">Открыть</a>
+    </div>
+    {% if is_admin %}
+    <div class="card section-card">
+        <h2>Книги с жанрами</h2>
+        <p>Добавление, изменение и удаление книг через представление с собственными правилами обработки изменений.</p>
+        <a href="{% url 'catalog:view_books_genres' %}" class="btn btn-primary">Открыть</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

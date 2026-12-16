@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}{{ config.title }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ config.title }}</h1>
+        <p class="muted">Всего записей: {{ total }}. Страница {{ page }} из {{ pages }}.</p>
+    </div>
+    <div class="page-actions">
+        {% if can_edit %}
+        <a href="{% url 'catalog:ref_add' table %}" class="btn btn-primary">{{ config.add_title }}</a>
+        {% endif %}
+        <a href="{% url 'catalog:refs_hub' %}" class="btn">К справочникам</a>
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" class="filter-form">
+        <div class="form-row inline">
+            <label for="q">{{ config.search_label }}</label>
+            <input type="text" id="q" name="q" class="input" value="{{ query }}" placeholder="Введите значение для поиска">
+        </div>
+        <button type="submit" class="btn btn-primary">Найти</button>
+        {% if query %}
+        <a href="{% url 'catalog:ref_list' table %}" class="btn">Сбросить</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                {% for key, label in columns %}
+                <th>{{ label }}</th>
+                {% endfor %}
+                {% if can_edit %}<th>Действия</th>{% endif %}
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                {% for key, label in columns %}
+                <td>{% include 'includes/cell.html' with value=row|get_item:key key=key %}</td>
+                {% endfor %}
+                {% if can_edit %}
+                <td class="actions-cell">
+                    <a href="{% url 'catalog:ref_edit' table row|get_item:config.pk %}" class="btn btn-small">Изменить</a>
+                    <a href="{% url 'catalog:ref_delete' table row|get_item:config.pk %}" class="btn btn-small btn-danger">Удалить</a>
+                </td>
+                {% endif %}
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="12" class="empty-cell">Записи не найдены.</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+{% endblock %}

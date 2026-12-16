@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load static bookstore_tags %}
+{% now "Y-m-d" as today %}
+
+{% block title %}Продажи{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Продажи</h1>
+        <p class="muted">Выберите продажу, чтобы открыть её позиции. Всего продаж по фильтру: {{ total }}.</p>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Оформить новую продажу</h2>
+    <form method="post" action="{% url 'catalog:sale_create' %}" class="sale-create-form">
+        {% csrf_token %}
+        <div class="form-row">
+            <label for="sale-client">Клиент</label>
+            <div class="autocomplete" data-url="{% url 'catalog:lookup_clients' %}">
+                <input type="text" id="sale-client" class="input autocomplete-input" autocomplete="off"
+                       placeholder="Начните вводить имя клиента или его код">
+                <input type="hidden" name="client_id" class="autocomplete-value">
+                <ul class="autocomplete-list"></ul>
+            </div>
+            <small class="help-text">Выберите клиента из подсказок. Клиент должен существовать в базе данных.</small>
+        </div>
+        <div class="form-row">
+            <label for="sale-date">Дата продажи</label>
+            <input type="date" id="sale-date" name="sale_date" class="input" value="{{ today }}" required>
+        </div>
+        <div class="form-row">
+            <button type="submit" class="btn btn-primary">Создать продажу</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <form method="get" class="filter-form">
+        <div class="form-row inline">
+            <label for="sale_id">Код продажи</label>
+            <input type="text" id="sale_id" name="sale_id" class="input input-short" value="{{ sale_filter }}">
+        </div>
+        <div class="form-row inline">
+            <label for="client">Клиент</label>
+            <input type="text" id="client" name="client" class="input" value="{{ client_filter }}" placeholder="Часть имени клиента">
+        </div>
+        <button type="submit" class="btn btn-primary">Найти</button>
+        {% if sale_filter or client_filter %}
+        <a href="{% url 'catalog:sale_list' %}" class="btn">Сбросить</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Код продажи</th>
+                <th>Клиент</th>
+                <th>Дата продажи</th>
+                <th>Сумма, ₽</th>
+                <th>Размер скидки, ₽</th>
+                <th>Статус</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.sale_id }}</td>
+                <td>{{ row.client_name|default:"—" }} (код {{ row.client_id }})</td>
+                <td>{{ row.sale_date|ru_date }}</td>
+                <td>{{ row.total_amount|ru_money }}</td>
+                <td>{{ row.discounted_amount|ru_money }}</td>
+                <td>{% if row.is_active %}Активна{% else %}Закрыта{% endif %}</td>
+                <td class="actions-cell">
+                    <a href="{% url 'catalog:sale_detail' row.sale_id %}" class="btn btn-small btn-primary">Открыть позиции</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="empty-cell">Продажи не найдены.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+{% endblock %}

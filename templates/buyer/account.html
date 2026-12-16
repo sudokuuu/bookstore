@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}Мои покупки{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Мои покупки</h1>
+        <p class="muted">Покупатель: {{ buyer.full_name }}. Всего заказов: {{ total }}.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'catalog:ref_list' 'book' %}" class="btn">В каталог</a>
+        <a href="{% url 'catalog:buyer_logout' %}" class="btn">Выйти из профиля покупателя</a>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Персональная скидка</h2>
+    <div class="info-grid">
+        <div>
+            <span class="info-label">Текущая скидка</span>
+            <span class="cart-total">{{ buyer.personal_discount_percent|ru_number }} %</span>
+        </div>
+        <div>
+            <span class="info-label">Сумма ваших покупок</span>
+            <span>{{ total_spent|ru_money }}</span>
+        </div>
+        <div>
+            <span class="info-label">Следующая скидка</span>
+            <span>
+                {% if next_level %}
+                {{ next_level.percent }} % — осталось купить на {{ next_level.remaining|ru_money }}
+                {% else %}
+                Достигнута максимальная скидка
+                {% endif %}
+            </span>
+        </div>
+    </div>
+    <p class="help-text">У новых покупателей скидка 0 %, она растёт с суммой покупок: {% for level in levels %}от {{ level.threshold|ru_money }} — {{ level.percent }} %{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+</div>
+
+<div class="card">
+    <h2>Заказы</h2>
+    <p class="help-text">Показана полная сумма каждого заказа. Отзыв можно оставить на книгу из заказа, один раз на книгу.</p>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Дата заказа</th>
+                <th>Состав заказа</th>
+                <th>Сумма заказа, ₽</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>
+                    {{ order.sale_date|ru_date }}
+                    <div class="help-text">Заказ №{{ order.sale_id }}</div>
+                </td>
+                <td>
+                    <ul class="order-items">
+                        {% for item in order.items %}
+                        <li>
+                            <a href="{% url 'catalog:book_detail' item.book_id %}">{{ item.title }}</a>
+                            — {{ item.quantity|ru_number }} шт.
+                            {% if item.book_reviewed %}
+                            <span class="help-text">Отзыв оставлен</span>
+                            {% else %}
+                            <a href="{% url 'catalog:book_detail' item.book_id %}#reviews">Оставить отзыв</a>
+                            {% endif %}
+                        </li>
+                        {% empty %}
+                        <li>Нет позиций</li>
+                        {% endfor %}
+                    </ul>
+                </td>
+                <td><strong>{{ order.total_amount|ru_money }}</strong></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="empty-cell">У вас пока нет покупок.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+{% endblock %}

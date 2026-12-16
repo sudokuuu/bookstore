@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}Поиск книг{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Поиск книг</h1>
+        <p class="muted">Поиск выполняется по связанным таблицам: книги, авторы, жанры, издательства.</p>
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" class="search-form">
+        <div class="form-grid">
+            <div class="form-row">
+                <label for="title">Название книги</label>
+                <input type="text" id="title" name="title" class="input" value="{{ params.title }}" placeholder="Часть названия">
+            </div>
+            <div class="form-row">
+                <label for="author">Автор</label>
+                <input type="text" id="author" name="author" class="input" value="{{ params.author }}" placeholder="Часть имени автора">
+            </div>
+            <div class="form-row">
+                <label for="genre_id">Жанр</label>
+                <select id="genre_id" name="genre_id" class="input">
+                    <option value="">Все жанры</option>
+                    {% for genre in genres %}
+                    <option value="{{ genre.genre_id }}" {% if params.genre_id == genre.genre_id|stringformat:'s' %}selected{% endif %}>{{ genre.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-row">
+                <label for="publisher_id">Издательство</label>
+                <select id="publisher_id" name="publisher_id" class="input">
+                    <option value="">Все издательства</option>
+                    {% for publisher in publishers %}
+                    <option value="{{ publisher.publisher_id }}" {% if params.publisher_id == publisher.publisher_id|stringformat:'s' %}selected{% endif %}>{{ publisher.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-row">
+                <label for="price_min">Цена от, ₽</label>
+                <input type="text" id="price_min" name="price_min" class="input" value="{{ params.price_min }}">
+            </div>
+            <div class="form-row">
+                <label for="price_max">Цена до, ₽</label>
+                <input type="text" id="price_max" name="price_max" class="input" value="{{ params.price_max }}">
+            </div>
+            <div class="form-row">
+                <label for="year_min">Год издания от</label>
+                <input type="text" id="year_min" name="year_min" class="input" value="{{ params.year_min }}">
+            </div>
+            <div class="form-row">
+                <label for="year_max">Год издания до</label>
+                <input type="text" id="year_max" name="year_max" class="input" value="{{ params.year_max }}">
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Найти</button>
+            <a href="{% url 'catalog:search' %}" class="btn">Сбросить фильтры</a>
+        </div>
+    </form>
+</div>
+
+{% if submitted %}
+{% if publisher_stats %}
+<div class="card">
+    <h2>Об издательстве</h2>
+    <div class="info-grid">
+        <div><span class="info-label">Издательство</span><span>{{ publisher_stats.publisher_name }}</span></div>
+        <div><span class="info-label">Количество книг</span><span>{{ publisher_stats.books_count|ru_number }}</span></div>
+        <div><span class="info-label">Средняя цена книги</span><span>{{ publisher_stats.avg_price|ru_money }}</span></div>
+    </div>
+</div>
+{% endif %}
+<div class="card">
+    <p class="muted">Найдено книг: {{ total }}{% if total %} · страница {{ page }} из {{ pages }}{% endif %}</p>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                {% for key, label in columns %}<th>{{ label }}</th>{% endfor %}
+                <th>Подробнее</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                {% for key, label in columns %}
+                <td>{% include 'includes/cell.html' with value=row|get_item:key key=key %}</td>
+                {% endfor %}
+                <td class="actions-cell">
+                    {% if row.book_id %}
+                    <a href="{% url 'catalog:book_detail' row.book_id %}" class="btn btn-small btn-primary">Открыть</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="10" class="empty-cell">По заданным условиям книги не найдены.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+{% else %}
+<div class="card">
+    <p class="muted">Укажите один или несколько фильтров и нажмите «Найти».</p>
+</div>
+{% endif %}
+{% endblock %}

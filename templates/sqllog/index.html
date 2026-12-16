@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Журнал запросов{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Журнал запросов</h1>
+        <p class="muted">Последние запросы к базе данных, выполненные приложением (до 300 записей). Используйте для демонстрации добавления, изменения и удаления данных.</p>
+    </div>
+    <div class="page-actions">
+        <form method="post" action="{% url 'catalog:sql_log_clear' %}" class="inline-form"
+              onsubmit="return confirm('Очистить журнал запросов?');">
+            {% csrf_token %}
+            <button type="submit" class="btn">Очистить журнал</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="form-actions">
+        <a href="{% url 'catalog:sql_log' %}" class="btn {% if not only_modify %}btn-primary{% endif %}">Все запросы</a>
+        <a href="{% url 'catalog:sql_log' %}?only=modify" class="btn {% if only_modify %}btn-primary{% endif %}">Только добавление, изменение и удаление</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Время</th>
+                <th>Действие</th>
+                <th>SQL-запрос</th>
+                <th>Параметры</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for entry in entries %}
+            <tr>
+                <td class="nowrap-cell">{{ entry.time }}</td>
+                <td>
+                    <span class="sql-action sql-action-{{ entry.action|lower }}">{{ entry.action_label }}</span>
+                    {% if entry.error %}<div class="field-error">Ошибка выполнения</div>{% endif %}
+                </td>
+                <td class="sql-cell">{{ entry.sql }}</td>
+                <td class="sql-cell">{{ entry.params|default:"—" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="empty-cell">Журнал пуст. Выполните любое действие в приложении и обновите страницу.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

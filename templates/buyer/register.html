@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Регистрация покупателя{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="card auth-card">
+        <h1>Регистрация покупателя</h1>
+        <p class="muted">Заполните сведения о себе. После регистрации вы сможете видеть свои покупки и оставлять отзывы о купленных книгах.</p>
+        {% if error %}
+        <div class="message message-error">{{ error }}</div>
+        {% endif %}
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% for field in form %}
+            <div class="form-row">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.help_text %}<small class="help-text">{{ field.help_text }}</small>{% endif %}
+                {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <p class="help-text">Персональная скидка нового покупателя — 0 %. Она растёт с суммой покупок: от 5 000 ₽ — 5 %, от 15 000 ₽ — 10 %, от 30 000 ₽ — 15 %, от 50 000 ₽ — 20 %.</p>
+            <div class="form-row">
+                <button type="submit" class="btn btn-primary btn-block">Зарегистрироваться</button>
+            </div>
+        </form>
+        <p class="help-text">Уже зарегистрированы? <a href="{% url 'catalog:login' %}{% if next %}?next={{ next }}{% endif %}">Войти</a></p>
+    </div>
+</div>
+{% endblock %}

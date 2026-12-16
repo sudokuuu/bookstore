@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}Данные аккаунта{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Данные аккаунта</h1>
+        <p class="muted">Покупатель: {{ buyer.full_name }}.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'catalog:buyer_account' %}" class="btn">К покупкам</a>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Персональная скидка</h2>
+    <div class="info-grid">
+        <div>
+            <span class="info-label">Размер вашей персональной скидки</span>
+            <span class="cart-total">{{ buyer.personal_discount_percent|ru_number }} %</span>
+        </div>
+        <div>
+            <span class="info-label">Сумма ваших покупок</span>
+            <span>{{ total_spent|ru_money }}</span>
+        </div>
+        <div>
+            <span class="info-label">Следующая скидка</span>
+            <span>
+                {% if next_level %}
+                {{ next_level.percent }} % — осталось купить на {{ next_level.remaining|ru_money }}
+                {% else %}
+                Достигнута максимальная скидка
+                {% endif %}
+            </span>
+        </div>
+    </div>
+    <p class="help-text">Скидка применяется в корзине к цене книг после скидки по акции. У новых покупателей скидка 0 %, она растёт с суммой покупок: {% for level in levels %}от {{ level.threshold|ru_money }} — {{ level.percent }} %{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+</div>
+
+<div class="two-columns">
+    <div class="card">
+        <h2>Личные данные</h2>
+        <p class="help-text">Электронная почта и телефон используются для входа в аккаунт.</p>
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="profile">
+            {% for field in profile_form %}
+            <div class="form-row">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.help_text %}<small class="help-text">{{ field.help_text }}</small>{% endif %}
+                {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <div class="form-row">
+                <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Смена пароля</h2>
+        <p class="help-text">Новый пароль должен содержать не меньше 6 символов.</p>
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="password">
+            {% for field in password_form %}
+            <div class="form-row">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.help_text %}<small class="help-text">{{ field.help_text }}</small>{% endif %}
+                {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <div class="form-row">
+                <button type="submit" class="btn btn-primary">Изменить пароль</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

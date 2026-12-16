@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Представления{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Представления</h1>
+        <p class="muted">Формы просмотра данных, которые база данных предоставляет через представления.</p>
+    </div>
+</div>
+
+<div class="cards-grid">
+    <div class="card section-card">
+        <h2>Книги с авторами и жанрами</h2>
+        <p>Название книги, автор, жанр, цена и год издания из представления о книгах.</p>
+        <a href="{% url 'catalog:view_books' %}" class="btn btn-primary">Открыть</a>
+    </div>
+    <div class="card section-card">
+        <h2>Статистика по издательствам</h2>
+        <p>Количество книг и средняя цена по каждому издательству.</p>
+        <a href="{% url 'catalog:view_publishers' %}" class="btn btn-primary">Открыть</a>
+    </div>
+    <div class="card section-card">
+        <h2>Активные клиенты</h2>
+        <p>Клиенты, у которых есть хотя бы одна продажа.</p>
+        <a href="{% url 'catalog:view_active_clients' %}" class="btn btn-primary">Открыть</a>
+    </div>
+</div>
+{% endblock %}

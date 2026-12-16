@@ -1,0 +1,67 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Книжный магазин{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+<header class="site-header">
+    <div class="header-inner">
+        <a href="{% url 'catalog:home' %}" class="logo">Книжный магазин</a>
+        <nav class="main-nav">
+            <a href="{% url 'catalog:home' %}">Главная</a>
+            <a href="{% url 'catalog:ref_list' 'book' %}">Книги</a>
+            <a href="{% url 'catalog:promotions' %}">Акции</a>
+            {% if is_admin %}
+            <a href="{% url 'catalog:refs_hub' %}">Справочники</a>
+            <a href="{% url 'catalog:sale_list' %}">Продажи</a>
+            <a href="{% url 'catalog:supply_list' %}">Поставки</a>
+            <a href="{% url 'catalog:views_hub' %}">Представления</a>
+            <a href="{% url 'catalog:view_input_hub' %}">Ввод через представления</a>
+            <a href="{% url 'catalog:sql_log' %}">Журнал запросов</a>
+            <a href="{% url 'catalog:attack_demo' %}">Защита от атак</a>
+            {% endif %}
+            {% if is_admin or buyer_name %}
+            <a href="{% url 'catalog:reports' %}">Отчёты</a>
+            {% endif %}
+            <a href="{% url 'catalog:search' %}">Поиск</a>
+            {% if not is_admin %}
+            <a href="{% url 'catalog:cart' %}">Корзина{% if cart_count %} ({{ cart_count }}){% endif %}</a>
+            {% endif %}
+            {% if buyer_name and not is_admin %}
+            <a href="{% url 'catalog:buyer_account' %}">Мои покупки</a>
+            {% endif %}
+        </nav>
+        <div class="user-box">
+            {% if is_admin %}
+            <span class="role-badge">Режим: Администратор</span>
+            <a href="{% url 'catalog:logout' %}" class="logout-link">Выйти</a>
+            {% elif buyer_name %}
+            <span class="role-badge">Покупатель</span>
+            <a href="{% url 'catalog:buyer_edit' %}" class="buyer-name buyer-name-link" title="Данные аккаунта">{{ buyer_name }}</a>
+            <a href="{% url 'catalog:buyer_logout' %}" class="logout-link">Выйти</a>
+            {% else %}
+            <a href="{% url 'catalog:login' %}" class="btn btn-small">Войти</a>
+            <a href="{% url 'catalog:buyer_register' %}" class="btn btn-small btn-primary">Регистрация</a>
+            {% endif %}
+        </div>
+    </div>
+</header>
+<main class="container">
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="message message-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

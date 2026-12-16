@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}Продажа №{{ sale.sale_id }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Продажа №{{ sale.sale_id }}</h1>
+        <p class="muted">Позиции чека и управление ими.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'catalog:sale_list' %}" class="btn">К списку продаж</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="info-grid">
+        <div><span class="info-label">Клиент</span><span>{{ sale.client_name|default:"—" }} (код {{ sale.client_id }})</span></div>
+        <div><span class="info-label">Дата продажи</span><span>{{ sale.sale_date|ru_date }}</span></div>
+        <div><span class="info-label">Персональная скидка клиента</span><span>{{ sale.client_discount|ru_number }} %</span></div>
+        <div><span class="info-label">Сумма продажи</span><span>{{ sale.total_amount|ru_money }}</span></div>
+        <div><span class="info-label">Размер скидки</span><span>{{ sale.discounted_amount|ru_money }}</span></div>
+        <div><span class="info-label">Статус</span><span>{% if sale.is_active %}Активна{% else %}Закрыта{% endif %}</span></div>
+    </div>
+    <div class="form-actions">
+        <form method="post" action="{% url 'catalog:sale_toggle' sale.sale_id %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn">{% if sale.is_active %}Закрыть продажу{% else %}Открыть продажу{% endif %}</button>
+        </form>
+        {% if is_admin %}
+        <form method="post" action="{% url 'catalog:sale_delete' sale.sale_id %}" class="inline-form"
+              onsubmit="return confirm('Удалить продажу вместе со всеми позициями?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Удалить продажу</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <h2>Позиции продажи</h2>
+    <p class="help-text">Итоговая сумма продажи пересчитывается автоматически по добавленным позициям. Остаток книг на складе уменьшается при добавлении позиции и возвращается при её удалении.</p>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Номер позиции</th>
+                <th>Код книги</th>
+                <th>Название книги</th>
+                <th>Количество</th>
+                <th>Цена продажи, ₽</th>
+                <th>Применена скидка</th>
+                <th>Стоимость позиции, ₽</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ item.sale_item_id }}</td>
+                <td>{{ item.book_id }}</td>
+                <td>{{ item.title }}</td>
+                <td>{{ item.quantity|ru_number }}</td>
+                <td>{{ item.sale_price|ru_money }}</td>
+                <td>{% if item.is_discounted %}Да{% else %}Нет{% endif %}</td>
+                <td>{{ item.line_total|ru_money }}</td>
+                <td class="actions-cell">
+                    <form method="post" action="{% url 'catalog:sale_item_delete' sale.sale_id item.sale_item_id %}"
+                          onsubmit="return confirm('Удалить позицию из продажи? Остаток книги вернётся на склад.');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-small btn-danger">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="empty-cell">В продаже пока нет позиций.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card form-card">
+    <h2>Добавить позицию</h2>
+    <form method="post" action="{% url 'catalog:sale_item_add' sale.sale_id %}" class="form-stack">
+        {% csrf_token %}
+        <div class="form-row">
+            <label for="item-book">Книга</label>
+            <div class="autocomplete" data-url="{% url 'catalog:lookup_books' %}" data-fill-price="sale-price">
+                <input type="text" id="item-book" class="input autocomplete-input" autocomplete="off"
+                       placeholder="Начните вводить название книги или её код">
+                <input type="hidden" name="book_id" class="autocomplete-value">
+                <ul class="autocomplete-list"></ul>
+            </div>
+            <small class="help-text">Выберите книгу из подсказок. На складе должно быть достаточно экземпляров.</small>
+        </div>
+        <div class="form-row">
+            <label for="sale-quantity">Количество</label>
+            <input type="number" id="sale-quantity" name="quantity" class="input" min="1" value="1" required>
+        </div>
+        <div class="form-row">
+            <label for="sale-price">Цена продажи, ₽</label>
+            <input type="number" id="sale-price" name="sale_price" class="input" min="0.01" step="0.01" placeholder="Цена книги подставится автоматически">
+        </div>
+        <div class="form-row checkbox-row">
+            <label for="sale-discounted"><input type="checkbox" id="sale-discounted" name="is_discounted" class="checkbox"> Применена скидка</label>
+        </div>
+        <div class="form-row">
+            <button type="submit" class="btn btn-primary">Добавить позицию</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

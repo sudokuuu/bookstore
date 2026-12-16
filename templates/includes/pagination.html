@@ -1,0 +1,17 @@
+{% if pages > 1 %}
+<div class="pagination">
+    {% if page > 1 %}
+    <a class="page-btn" href="?{% if qs %}{{ qs }}&{% endif %}page={{ page|add:'-1' }}">Назад</a>
+    {% endif %}
+    {% for n in pages_range %}
+        {% if n == page %}
+        <span class="page-btn active">{{ n }}</span>
+        {% elif n <= 3 or n > pages|add:'-3' or n == page|add:'-1' or n == page|add:'1' %}
+        <a class="page-btn" href="?{% if qs %}{{ qs }}&{% endif %}page={{ n }}">{{ n }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if page < pages %}
+    <a class="page-btn" href="?{% if qs %}{{ qs }}&{% endif %}page={{ page|add:'1' }}">Вперёд</a>
+    {% endif %}
+</div>
+{% endif %}

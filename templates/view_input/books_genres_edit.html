@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}Изменение книги через представление{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Изменение книги через представление</h1>
+        <p class="muted">Код книги: {{ book_id }}.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'catalog:view_books_genres' %}" class="btn">Назад к списку</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="info-grid">
+        <div><span class="info-label">Текущая цена</span><span>{{ row.price|ru_money }}</span></div>
+        <div><span class="info-label">Год издания</span><span>{{ row.publication_year|ru_number }}</span></div>
+    </div>
+    <p class="help-text">Через это представление изменяются только название книги и жанр. Цену и год издания измените в разделе «Книги».</p>
+</div>
+
+<div class="card form-card">
+    <form method="post" class="form-stack">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-row">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+            <a href="{% url 'catalog:view_books_genres' %}" class="btn">Отмена</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Удаление через представление</h2>
+    <p class="help-text">Книга будет удалена, только если у неё не останется связей с жанрами. Книгу, участвующую в продажах, удалить нельзя.</p>
+    <form method="post" action="{% url 'catalog:view_books_genres_delete' book_id %}"
+          onsubmit="return confirm('Удалить книгу через представление?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Удалить книгу</button>
+    </form>
+</div>
+{% endblock %}

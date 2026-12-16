@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Вход и регистрация{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Вход в систему</h1>
+        <p class="muted">Войдите как покупатель, зарегистрируйтесь или войдите как администратор магазина.</p>
+    </div>
+</div>
+
+<div class="two-columns">
+    <div class="card">
+        <h2>Вход для покупателя</h2>
+        <p class="muted">Укажите электронную почту или телефон и пароль.</p>
+        {% if error_buyer %}
+        <div class="message message-error">{{ error_buyer }}</div>
+        {% endif %}
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="buyer">
+            <input type="hidden" name="next" value="{{ next }}">
+            {% for field in buyer_form %}
+            <div class="form-row">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <div class="form-row">
+                <button type="submit" class="btn btn-primary btn-block">Войти</button>
+            </div>
+        </form>
+        <p class="help-text">Ещё не покупали у нас? <a href="{% url 'catalog:buyer_register' %}{% if next %}?next={{ next }}{% endif %}">Зарегистрироваться</a></p>
+    </div>
+
+    <div class="card">
+        <h2>Вход для администратора</h2>
+        <p class="muted">Служебный вход для сотрудников магазина.</p>
+        {% if error_admin %}
+        <div class="message message-error">{{ error_admin }}</div>
+        {% endif %}
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="admin">
+            <input type="hidden" name="next" value="{{ next }}">
+            <div class="form-row">
+                <label for="login">Имя пользователя</label>
+                <input type="text" id="login" name="login" class="input" value="{{ login_value }}" required>
+            </div>
+            <div class="form-row">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="password" class="input" required>
+            </div>
+            <div class="form-row">
+                <button type="submit" class="btn btn-block">Войти</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

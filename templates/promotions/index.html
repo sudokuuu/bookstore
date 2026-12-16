@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}Актуальные акции{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Актуальные акции</h1>
+        <p class="muted">Действующие акции магазина и книги, на которые они распространяются. Персональная скидка покупателя применяется дополнительно в корзине.</p>
+    </div>
+</div>
+
+{% if promotions %}
+<div class="cards-grid">
+    {% for promotion in promotions %}
+    <div class="card section-card">
+        <div class="promo-head">
+            <h2>{{ promotion.name }}</h2>
+            <span class="promo-badge">Скидка {{ promotion.discount_percent|ru_number }} %</span>
+        </div>
+        <p class="help-text">
+            Срок проведения:
+            {% if promotion.start_date %}{{ promotion.start_date|ru_date }}{% else %}со дня публикации{% endif %}
+            —
+            {% if promotion.end_date %}{{ promotion.end_date|ru_date }}{% else %}без ограничения срока{% endif %}
+        </p>
+        {% if promotion.terms %}<p>{{ promotion.terms }}</p>{% endif %}
+        <p class="muted">Книг в акции: {{ promotion.books_count|ru_number }}.</p>
+        {% if promotion.books %}
+        <ul class="promo-books">
+            {% for book in promotion.books %}
+            <li>
+                <a href="{% url 'catalog:book_detail' book.book_id %}">{{ book.title }}</a>
+                <span class="old-price">{{ book.price|ru_money }}</span>
+                <span class="new-price">{{ book.promo_price|ru_money }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        <div class="form-actions">
+            <a href="{% url 'catalog:promotion_detail' promotion.promotion_id %}" class="btn btn-primary">Все книги акции</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <p class="muted">Сейчас действующих акций нет. Загляните позже.</p>
+</div>
+{% endif %}
+{% endblock %}

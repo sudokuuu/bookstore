@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block title %}Доступ запрещён{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Доступ запрещён</h1>
+    <p>{{ message|default:"У вас нет прав на выполнение этого действия." }}</p>
+    <p><a href="{% url 'catalog:home' %}" class="btn btn-primary">На главную</a></p>
+</div>
+{% endblock %}

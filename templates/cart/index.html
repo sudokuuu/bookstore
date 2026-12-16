@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}Корзина{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Корзина</h1>
+        <p class="muted">Проверьте состав заказа, количество и применённые скидки.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'catalog:ref_list' 'book' %}" class="btn">Продолжить покупки</a>
+    </div>
+</div>
+
+{% if cart.items %}
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Книга</th>
+                <th>Цена за штуку без скидки</th>
+                <th>Скидка по акции</th>
+                <th>Персональная скидка</th>
+                <th>Цена за штуку со скидкой</th>
+                <th>Количество</th>
+                <th>Сумма</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for item in cart.items %}
+            <tr>
+                <td>
+                    <a href="{% url 'catalog:book_detail' item.book_id %}">{{ item.title }}</a>
+                    {% if not item.in_stock %}
+                    <div class="field-error">Доступно только {{ item.stock_available }} шт.</div>
+                    {% endif %}
+                </td>
+                <td>{{ item.base_price|ru_money }}</td>
+                <td>{% if item.promo_percent %}−{{ item.promo_percent }} %{% else %}—{% endif %}</td>
+                <td>{% if item.personal_percent %}−{{ item.personal_percent }} %{% else %}—{% endif %}</td>
+                <td>{{ item.final_price|ru_money }}</td>
+                <td>
+                    <form method="post" action="{% url 'catalog:cart_update' %}" class="inline-form quantity-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="book_id" value="{{ item.book_id }}">
+                        <input type="number" name="quantity" class="input input-short" min="1" max="99" value="{{ item.quantity }}" required>
+                        <button type="submit" class="btn btn-small">Обновить</button>
+                    </form>
+                </td>
+                <td>{{ item.line_final|ru_money }}</td>
+                <td>
+                    <button type="button" class="btn btn-small btn-danger js-remove-item"
+                            data-book-id="{{ item.book_id }}"
+                            data-title="{{ item.title }}"
+                            data-quantity="{{ item.quantity }}">Удалить</button>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="two-columns">
+    <div class="card">
+        <h2>Итог заказа</h2>
+        <div class="info-grid cart-summary">
+            <div><span class="info-label">Цена до скидок</span><span>{{ cart.total_base|ru_money }}</span></div>
+            <div><span class="info-label">Скидка по акциям</span><span>−{{ cart.total_promo_saving|ru_money }}</span></div>
+            <div>
+                <span class="info-label">Персональная скидка{% if cart.personal_percent %} ({{ cart.personal_percent }} %){% endif %}</span>
+                <span>−{{ cart.total_personal_saving|ru_money }}</span>
+            </div>
+            <div><span class="info-label">Общая выгода</span><span>−{{ cart.total_saving|ru_money }}</span></div>
+            <div><span class="info-label">Итого к оплате</span><span class="cart-total">{{ cart.total_payable|ru_money }}</span></div>
+        </div>
+        {% if not cart.buyer %}
+        <p class="help-text">Войдите как покупатель или зарегистрируйтесь, чтобы применить персональную скидку и оформить заказ.</p>
+        <div class="form-actions">
+            <a href="{% url 'catalog:login' %}?next=/cart/" class="btn btn-primary">Войти</a>
+            <a href="{% url 'catalog:buyer_register' %}?next=/cart/" class="btn">Регистрация</a>
+        </div>
+        {% else %}
+        <p class="help-text">Покупатель: {{ cart.buyer.full_name }}. Персональная скидка: {{ cart.personal_percent }} %.</p>
+        <form method="post" action="{% url 'catalog:cart_checkout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Оформить заказ</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2>Действия с корзиной</h2>
+        <p class="help-text">При оформлении заказа остатки книг на складе уменьшатся, а заказ появится в разделе «Мои покупки».</p>
+        <form method="post" action="{% url 'catalog:cart_clear' %}"
+              onsubmit="return confirm('Вы точно хотите очистить корзину?');">
+            {% csrf_token %}
+            <button type="submit" class="btn">Очистить корзину</button>
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <p class="muted">Ваша корзина пуста.</p>
+    {% if cart.buyer %}
+    <p class="help-text">Ваша персональная скидка: {{ cart.personal_percent|ru_number }} %. Она применится к книгам при добавлении в корзину.</p>
+    {% endif %}
+    <a href="{% url 'catalog:ref_list' 'book' %}" class="btn btn-primary">Перейти в каталог</a>
+</div>
+{% endif %}
+
+<div class="modal-overlay" id="remove-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="remove-modal-title">
+        <h2 id="remove-modal-title">Удаление из корзины</h2>
+        <p id="remove-modal-text"></p>
+        <form method="post" action="{% url 'catalog:cart_remove' %}" id="remove-modal-form">
+            {% csrf_token %}
+            <input type="hidden" name="book_id" id="remove-modal-book-id">
+            <input type="hidden" name="mode" id="remove-modal-mode" value="all">
+            <div class="form-actions">
+                <button type="submit" class="btn btn-danger" id="remove-modal-one">Удалить 1 штуку</button>
+                <button type="submit" class="btn btn-danger" id="remove-modal-all">Удалить всю строку</button>
+                <button type="button" class="btn" id="remove-modal-cancel">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

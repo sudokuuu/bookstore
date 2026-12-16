@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Книжный магазин</h1>
+        {% if is_admin %}
+        <p class="muted">Панель администратора. Выберите нужный раздел.</p>
+        {% elif buyer_name %}
+        <p class="muted">Здравствуйте, {{ buyer_name }}! Ваша персональная скидка: {{ buyer_discount }} %. Выберите книгу в каталоге или посмотрите свои покупки.</p>
+        {% else %}
+        <p class="muted">Добро пожаловать! Выбирайте книги в каталоге, читайте отзывы. Чтобы оставить отзыв, войдите или зарегистрируйтесь.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="cards-grid">
+    <div class="card section-card">
+        <h2>Книги</h2>
+        {% if is_admin %}
+        <p>Каталог книг магазина. Администратор может добавлять, изменять и удалять книги.</p>
+        {% else %}
+        <p>Каталог книг магазина: откройте книгу, чтобы посмотреть сведения и отзывы.</p>
+        {% endif %}
+        <a href="{% url 'catalog:ref_list' 'book' %}" class="btn btn-primary">Открыть каталог</a>
+    </div>
+
+    <div class="card section-card">
+        <h2>Актуальные акции</h2>
+        <p>Действующие акции магазина и книги со скидкой по ним.</p>
+        <a href="{% url 'catalog:promotions' %}" class="btn btn-primary">Смотреть акции</a>
+    </div>
+
+    {% if is_admin %}
+    <div class="card section-card">
+        <h2>Справочники</h2>
+        <p>Авторы, жанры, издательства, языки, клиенты, акции и поставщики. Доступны просмотр и ввод записей.</p>
+        <a href="{% url 'catalog:refs_hub' %}" class="btn btn-primary">Открыть справочники</a>
+    </div>
+
+    <div class="card section-card">
+        <h2>Продажи</h2>
+        <p>Оформление продаж и управление позициями чека: добавление книг, количество, цена продажи.</p>
+        <a href="{% url 'catalog:sale_list' %}" class="btn btn-primary">Открыть продажи</a>
+    </div>
+
+    <div class="card section-card">
+        <h2>Поставки</h2>
+        <p>Учёт поставок от поставщиков и позиций поставок с закупочными ценами.</p>
+        <a href="{% url 'catalog:supply_list' %}" class="btn btn-primary">Открыть поставки</a>
+    </div>
+
+    <div class="card section-card">
+        <h2>Представления</h2>
+        <p>Экранные формы просмотра данных, подготовленных представлениями базы данных.</p>
+        <a href="{% url 'catalog:views_hub' %}" class="btn btn-primary">Открыть представления</a>
+    </div>
+
+    <div class="card section-card">
+        <h2>Ввод через представления</h2>
+        <p>Добавление клиентов и книг с жанрами через представления с проверкой условий.</p>
+        <a href="{% url 'catalog:view_input_hub' %}" class="btn btn-primary">Открыть ввод</a>
+    </div>
+
+    <div class="card section-card">
+        <h2>Отчёты</h2>
+        <p>Готовые экранные отчёты: сумма покупок клиента, его статус, купленные книги, клиенты за период, статистика по жанрам.</p>
+        <a href="{% url 'catalog:reports' %}" class="btn btn-primary">Открыть отчёты</a>
+    </div>
+
+    <div class="card section-card">
+        <h2>Журнал запросов</h2>
+        <p>Последние SQL-запросы приложения: добавление, изменение, удаление и выборка данных.</p>
+        <a href="{% url 'catalog:sql_log' %}" class="btn btn-primary">Открыть журнал</a>
+    </div>
+
+    <div class="card section-card">
+        <h2>Защита от атак</h2>
+        <p>Демонстрация уязвимого поиска и включения защиты от внедрения в запрос.</p>
+        <a href="{% url 'catalog:attack_demo' %}" class="btn btn-primary">Открыть демонстрацию</a>
+    </div>
+    {% else %}
+    <div class="card section-card">
+        <h2>Мои покупки</h2>
+        {% if buyer_name %}
+        <p>Ваши покупки и отзывы о купленных книгах.</p>
+        <a href="{% url 'catalog:buyer_account' %}" class="btn btn-primary">Открыть покупки</a>
+        {% else %}
+        <p>Войдите по электронной почте и телефону, чтобы увидеть покупки и оставить отзыв о книге.</p>
+        <div class="form-actions">
+            <a href="{% url 'catalog:login' %}" class="btn btn-primary">Войти</a>
+            <a href="{% url 'catalog:buyer_register' %}" class="btn">Регистрация</a>
+        </div>
+        {% endif %}
+    </div>
+    {% if buyer_name %}
+    <div class="card section-card">
+        <h2>Отчёты</h2>
+        <p>Готовые экранные отчёты: сумма покупок клиента, его статус, купленные книги, клиенты за период, статистика по жанрам.</p>
+        <a href="{% url 'catalog:reports' %}" class="btn btn-primary">Открыть отчёты</a>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <div class="card section-card">
+        <h2>Поиск книг</h2>
+        <p>Поиск с фильтрами по названию, автору, жанру, издательству, цене и году издания.</p>
+        <a href="{% url 'catalog:search' %}" class="btn btn-primary">Перейти к поиску</a>
+    </div>
+</div>
+{% endblock %}

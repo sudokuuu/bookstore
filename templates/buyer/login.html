@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Вход для покупателя{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="card auth-card">
+        <h1>Вход для покупателя</h1>
+        <p class="muted">Укажите электронную почту и телефон, которые были указаны при покупке.</p>
+        {% if error %}
+        <div class="message message-error">{{ error }}</div>
+        {% endif %}
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% for field in form %}
+            <div class="form-row">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary btn-block">Войти</button>
+        </form>
+        <p class="help-text">После входа вы увидите свои покупки и сможете оставить отзыв о купленной книге.</p>
+    </div>
+</div>
+{% endblock %}

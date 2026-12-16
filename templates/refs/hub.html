@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Справочники{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Справочники</h1>
+        <p class="muted">{% if is_admin %}Выберите раздел для просмотра, добавления или изменения записей.{% else %}Вам доступен просмотр разрешённых полей справочников.{% endif %}</p>
+    </div>
+</div>
+
+<div class="cards-grid">
+    {% for card in cards %}
+    <div class="card section-card">
+        <h2>{{ card.title }}</h2>
+        <p>{% if is_admin %}Просмотр и ввод записей раздела «{{ card.title }}».{% else %}Просмотр раздела «{{ card.title }}» в разрешённом объёме.{% endif %}</p>
+        <a href="{% url 'catalog:ref_list' card.key %}" class="btn btn-primary">Открыть</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

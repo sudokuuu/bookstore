@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}{{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ book.title }}</h1>
+        <p class="muted">Сведения о книге и отзывы покупателей.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'catalog:ref_list' 'book' %}" class="btn">{% if is_admin %}К книгам{% else %}В каталог{% endif %}</a>
+        {% if buyer_name and not is_admin %}
+        <a href="{% url 'catalog:buyer_account' %}" class="btn">Мои покупки</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="info-grid">
+        <div><span class="info-label">Код книги</span><span>{{ book.book_id }}</span></div>
+        <div><span class="info-label">Авторы</span><span>{{ book.authors }}</span></div>
+        <div><span class="info-label">Жанры</span><span>{{ book.genres }}</span></div>
+        <div><span class="info-label">Издательство</span><span>{{ book.publisher_name|ru_value }}</span></div>
+        <div><span class="info-label">Язык</span><span>{{ book.language_name|ru_value }}</span></div>
+        <div><span class="info-label">Цена</span><span>{{ book.price|ru_money }}</span></div>
+        <div><span class="info-label">Год издания</span><span>{{ book.publication_year|ru_value }}</span></div>
+        <div><span class="info-label">Количество страниц</span><span>{{ book.page_count|ru_value }}</span></div>
+        {% if promotion %}
+        <div>
+            <span class="info-label">Акция</span>
+            <span>
+                <a href="{% url 'catalog:promotion_detail' promotion.promotion_id %}">{{ promotion.name }}</a>:
+                скидка {{ promotion.discount_percent|ru_number }} %{% if promotion.end_date %} до {{ promotion.end_date|ru_date }}{% endif %}
+            </span>
+        </div>
+        {% if promo_book_price %}
+        <div><span class="info-label">Цена по акции</span><span class="new-price">{{ promo_book_price|ru_money }}</span></div>
+        {% endif %}
+        {% endif %}
+        <div>
+            <span class="info-label">{% if is_admin %}Остаток на складе{% else %}Наличие{% endif %}</span>
+            <span>
+                {% if is_admin %}
+                    {{ book.stock_quantity|ru_number }}
+                {% else %}
+                    {% if book.stock_quantity and book.stock_quantity > 0 %}В наличии{% else %}Нет в наличии{% endif %}
+                {% endif %}
+            </span>
+        </div>
+    </div>
+</div>
+
+{% if not is_admin %}
+<div class="card" id="cart-add">
+    <h2>Покупка</h2>
+    {% if book.stock_quantity and book.stock_quantity > 0 %}
+    <form method="post" action="{% url 'catalog:cart_add' %}" class="form-actions">
+        {% csrf_token %}
+        <input type="hidden" name="book_id" value="{{ book.book_id }}">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <div class="form-row inline">
+            <label for="cart-quantity">Количество</label>
+            <input type="number" id="cart-quantity" name="quantity" class="input input-short" min="1" max="99" value="1" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить в корзину</button>
+    </form>
+    <p class="help-text">Скидки по акциям и ваша персональная скидка рассчитываются в корзине.{% if buyer_name %} Ваша персональная скидка: {{ buyer_discount }} %.{% endif %}</p>
+    {% else %}
+    <p class="muted">Этой книги сейчас нет в наличии.</p>
+    {% endif %}
+    <p><a href="{% url 'catalog:cart' %}">Перейти в корзину</a></p>
+</div>
+{% endif %}
+
+<div class="card" id="reviews">
+    <h2>Отзывы</h2>
+    {% if stats.reviews_count %}
+    <p class="muted">Средняя оценка: {{ stats.avg_rating|ru_number }} из 5. Отзывов: {{ stats.reviews_count }}.</p>
+    {% else %}
+    <p class="muted">Отзывов пока нет.</p>
+    {% endif %}
+
+    {% for review in reviews %}
+    <div class="review-item">
+        <div class="review-head">
+            <strong>{{ review.client_name }}</strong>
+            <span class="muted">{{ review.review_date|ru_date }}</span>
+            <span class="review-rating">Оценка: {{ review.rating }} из 5</span>
+        </div>
+        <div class="review-text">{{ review.review_text|linebreaksbr }}</div>
+    </div>
+    {% empty %}
+    <p class="result-empty">Отзывов пока нет. Будьте первым!</p>
+    {% endfor %}
+</div>
+
+{% if not is_admin %}
+<div class="card" id="review-form">
+    <h2>Оставить отзыв</h2>
+    {% if review_state == 'need_login' %}
+    <p>Чтобы оставить отзыв, войдите как покупатель.</p>
+    <a href="{% url 'catalog:buyer_login' %}?next={{ request.path }}" class="btn btn-primary">Войти как покупатель</a>
+    {% elif review_state == 'need_purchase' %}
+    <p class="muted">Вы сможете оставить отзыв после покупки этой книги. Отзыв доступен покупателям, которые уже приобрели книгу.</p>
+    {% elif review_state == 'already_reviewed' %}
+    <p class="muted">Вы уже оставили отзыв на эту книгу. Спасибо!</p>
+    {% elif review_state == 'can_review' %}
+    <p class="help-text">Вы вошли как покупатель: {{ buyer.full_name }}. Эта книга есть в ваших покупках — поделитесь впечатлением.</p>
+    <form method="post" action="{% url 'catalog:review_add' book.book_id %}" class="form-stack">
+        {% csrf_token %}
+        <div class="form-row">
+            <label for="rating">Оценка</label>
+            <select id="rating" name="rating" class="input" required>
+                <option value="">Выберите оценку</option>
+                <option value="5">5 — отлично</option>
+                <option value="4">4 — хорошо</option>
+                <option value="3">3 — нормально</option>
+                <option value="2">2 — плохо</option>
+                <option value="1">1 — ужасно</option>
+            </select>
+        </div>
+        <div class="form-row">
+            <label for="review_text">Текст отзыва</label>
+            <textarea id="review_text" name="review_text" class="input" rows="4" maxlength="2000" required
+                      placeholder="Расскажите, что понравилось или не понравилось в книге"></textarea>
+        </div>
+        <div class="form-row">
+            <button type="submit" class="btn btn-primary">Опубликовать отзыв</button>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

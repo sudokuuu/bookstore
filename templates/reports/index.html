@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}Отчёты{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Экранные отчёты</h1>
+        <p class="muted">Отчёты формируются по результатам хранимых функций базы данных.</p>
+    </div>
+</div>
+
+<div class="report-grid">
+    <div class="card report-card" id="client">
+        <h2>Сумма покупок и статус клиента</h2>
+        <p class="help-text">Показывает общую сумму покупок клиента и его статус: новый, постоянный или привилегированный.</p>
+        <form method="get" class="filter-form">
+            <input type="hidden" name="report" value="client">
+            <div class="form-row inline">
+                <label for="client_id">Код клиента</label>
+                <input type="text" id="client_id" name="client_id" class="input input-short" value="{{ client_id_value }}" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Показать</button>
+        </form>
+        {% if active_report == 'client' %}
+            {% if client_rows %}
+            <div class="result-block">
+                <div class="info-grid">
+                    <div><span class="info-label">Клиент</span><span>{{ client_name }}</span></div>
+                    <div><span class="info-label">Общая сумма покупок</span><span>{{ client_total|ru_money }}</span></div>
+                    <div><span class="info-label">Статус клиента</span><span>{{ client_status }}</span></div>
+                </div>
+                {% if status_note %}<p class="help-text">{{ status_note }}</p>{% endif %}
+            </div>
+            {% else %}
+            <p class="result-empty">Клиент с таким кодом не найден или данные отсутствуют.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="card report-card" id="books">
+        <h2>Купленные книги клиента</h2>
+        <p class="help-text">Список книг, которые клиент покупал, с авторами и жанрами (первые 100 записей).</p>
+        <form method="get" class="filter-form">
+            <input type="hidden" name="report" value="books">
+            <div class="form-row inline">
+                <label for="books_client_id">Код клиента</label>
+                <input type="text" id="books_client_id" name="books_client_id" class="input input-short" value="{{ client_id_value }}" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Показать</button>
+        </form>
+        {% if active_report == 'books' %}
+            {% if book_rows %}
+            <div class="result-block">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr><th>Код книги</th><th>Название</th><th>Автор</th><th>Жанр</th></tr>
+                        </thead>
+                        <tbody>
+                        {% for row in book_rows %}
+                        <tr>
+                            <td>{{ row.book_id }}</td>
+                            <td>{{ row.title }}</td>
+                            <td>{{ row.author_name }}</td>
+                            <td>{{ row.genre_name }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% else %}
+            <p class="result-empty">У клиента нет купленных книг или клиент с таким кодом не найден.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="card report-card" id="clients">
+        <h2>Клиенты с продажами за период</h2>
+        <p class="help-text">Клиенты, у которых были продажи в выбранном диапазоне дат.</p>
+        <form method="get" class="filter-form">
+            <input type="hidden" name="report" value="clients">
+            <div class="form-row inline">
+                <label for="date_from">Дата начала</label>
+                <input type="date" id="date_from" name="date_from" class="input" value="{{ date_from_value }}" required>
+            </div>
+            <div class="form-row inline">
+                <label for="date_to">Дата окончания</label>
+                <input type="date" id="date_to" name="date_to" class="input" value="{{ date_to_value }}" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Показать</button>
+        </form>
+        {% if active_report == 'clients' and clients_rows is not None %}
+            <div class="result-block">
+                <p class="help-text">Найдено клиентов: {{ clients_total }}.</p>
+                {% if clients_rows %}
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Код</th>
+                            <th>Полное имя</th>
+                            <th>Телефон</th>
+                            {% if not hide_email %}<th>Электронная почта</th>{% endif %}
+                            <th>Скидка, %</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for row in clients_rows %}
+                        <tr>
+                            <td>{{ row.client_id }}</td>
+                            <td>{{ row.full_name }}</td>
+                            <td>{{ row.phone|ru_value }}</td>
+                            {% if not hide_email %}<td>{{ row.email|ru_value }}</td>{% endif %}
+                            <td>{{ row.personal_discount_percent|ru_number }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include 'includes/pagination.html' %}
+                {% else %}
+                <p class="result-empty">За выбранный период клиентов с продажами не найдено.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card report-card" id="genres">
+        <h2>Статистика по жанрам</h2>
+        <p class="help-text">Количество книг и средняя цена по каждому жанру.</p>
+        <form method="get" class="filter-form">
+            <input type="hidden" name="report" value="genres">
+            <button type="submit" class="btn btn-primary">Показать статистику</button>
+        </form>
+        {% if active_report == 'genres' %}
+            <div class="result-block">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr><th>Жанр</th><th>Количество книг</th><th>Средняя цена, ₽</th></tr>
+                        </thead>
+                        <tbody>
+                        {% for row in genre_rows %}
+                        <tr>
+                            <td>{{ row.genre_name }}</td>
+                            <td>{{ row.books_count|ru_number }}</td>
+                            <td>{{ row.avg_price|ru_money }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="empty-cell">Данные отсутствуют.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card report-card" id="materialized">
+    <h2>Заказы клиентов из материализованного представления</h2>
+    <p class="help-text">Материализованное представление хранит данные на момент последнего обновления. Администратор может обновить его кнопкой ниже.</p>
+    <div class="report-toolbar">
+        <form method="get" class="filter-form">
+            <input type="hidden" name="report" value="materialized">
+            <div class="form-row inline">
+                <label for="mv_client_id">Код клиента (необязательно)</label>
+                <input type="text" id="mv_client_id" name="mv_client_id" class="input input-short" value="{{ mv_client_value }}">
+            </div>
+            <button type="submit" class="btn btn-primary">Показать</button>
+            {% if mv_client_value %}<a href="?report=materialized#materialized" class="btn">Сбросить</a>{% endif %}
+        </form>
+        {% if is_admin %}
+        <form method="post" action="{% url 'catalog:refresh_materialized' %}" class="inline-form"
+              onsubmit="return confirm('Обновить материализованное представление? Это может занять некоторое время.');">
+            {% csrf_token %}
+            <button type="submit" class="btn">Обновить данные</button>
+        </form>
+        {% endif %}
+    </div>
+    {% if active_report == 'materialized' or not active_report %}
+        {% if mv_rows is not None %}
+        <div class="result-block">
+            <p class="help-text">Всего записей: {{ mv_total }}. Страница {{ mv_page }} из {{ mv_pages }}.</p>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr><th>Код клиента</th><th>Клиент</th><th>Код продажи</th><th>Сумма, ₽</th><th>Дата продажи</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for row in mv_rows %}
+                    <tr>
+                        <td>{{ row.client_id }}</td>
+                        <td>{{ row.full_name }}</td>
+                        <td>{{ row.sale_id }}</td>
+                        <td>{{ row.total_amount|ru_money }}</td>
+                        <td>{{ row.sale_date|ru_date }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="empty-cell">Записи не найдены.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if mv_pages > 1 %}
+            <div class="pagination">
+                {% if mv_page > 1 %}
+                <a class="page-btn" href="?report=materialized{% if mv_client_value %}&mv_client_id={{ mv_client_value }}{% endif %}&page={{ mv_page|add:'-1' }}#materialized">Назад</a>
+                {% endif %}
+                <span class="page-btn active">{{ mv_page }}</span>
+                {% if mv_page < mv_pages %}
+                <a class="page-btn" href="?report=materialized{% if mv_client_value %}&mv_client_id={{ mv_client_value }}{% endif %}&page={{ mv_page|add:'1' }}#materialized">Вперёд</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

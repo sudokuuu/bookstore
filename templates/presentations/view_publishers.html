@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}{{ page_title|default:"Статистика по издательствам" }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ page_title|default:"Статистика по издательствам" }}</h1>
+        <p class="muted">Всего издательств: {{ total }}. Страница {{ page }} из {{ pages }}.</p>
+        {% if page_description %}<p class="muted">{{ page_description }}</p>{% endif %}
+    </div>
+    <div class="page-actions">
+        {% if is_admin %}
+        <a href="{% url 'catalog:views_hub' %}" class="btn">К представлениям</a>
+        {% else %}
+        <a href="{% url 'catalog:home' %}" class="btn">На главную</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" class="filter-form">
+        <div class="form-row inline">
+            <label for="q">Поиск по издательству</label>
+            <input type="text" id="q" name="q" class="input" value="{{ query }}">
+        </div>
+        <button type="submit" class="btn btn-primary">Найти</button>
+        {% if query %}<a href="{{ request.path }}" class="btn">Сбросить</a>{% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                {% for key, label in columns %}<th>{{ label }}</th>{% endfor %}
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                {% for key, label in columns %}
+                <td>{% include 'includes/cell.html' with value=row|get_item:key key=key %}</td>
+                {% endfor %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="empty-cell">Записи не найдены.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+{% endblock %}

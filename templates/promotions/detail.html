@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}{{ promotion.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ promotion.name }}</h1>
+        <p class="muted">Скидка по акции: {{ promotion.discount_percent|ru_number }} %.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'catalog:promotions' %}" class="btn">К списку акций</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="info-grid">
+        <div><span class="info-label">Срок проведения</span><span>{% if promotion.start_date %}{{ promotion.start_date|ru_date }}{% else %}—{% endif %} — {% if promotion.end_date %}{{ promotion.end_date|ru_date }}{% else %}—{% endif %}</span></div>
+        <div><span class="info-label">Скидка</span><span>{{ promotion.discount_percent|ru_number }} %</span></div>
+        <div><span class="info-label">Книг в акции</span><span>{{ total|ru_number }}</span></div>
+    </div>
+    {% if promotion.terms %}<p>{{ promotion.terms }}</p>{% endif %}
+    <p class="help-text">Персональная скидка покупателя применяется к цене по акции в корзине.</p>
+</div>
+
+<div class="card">
+    <form method="get" class="filter-form">
+        <div class="form-row inline">
+            <label for="q">Поиск по названию</label>
+            <input type="text" id="q" name="q" class="input" value="{{ query }}">
+        </div>
+        <button type="submit" class="btn btn-primary">Найти</button>
+        {% if query %}<a href="{% url 'catalog:promotion_detail' promotion.promotion_id %}" class="btn">Сбросить</a>{% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Код</th>
+                <th>Название</th>
+                <th>Авторы</th>
+                <th>Жанры</th>
+                <th>Цена без скидки</th>
+                <th>Цена по акции</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.book_id }}</td>
+                <td><a href="{% url 'catalog:book_detail' row.book_id %}">{{ row.title }}</a></td>
+                <td>{{ row.authors|default:"—" }}</td>
+                <td>{{ row.genres|default:"—" }}</td>
+                <td><span class="old-price">{{ row.price|ru_money }}</span></td>
+                <td><span class="new-price">{{ row.promo_price|ru_money }}</span></td>
+                <td class="actions-cell">
+                    <a href="{% url 'catalog:book_detail' row.book_id %}" class="btn btn-small">Открыть</a>
+                    {% if row.in_stock %}
+                    <form method="post" action="{% url 'catalog:cart_add' %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="book_id" value="{{ row.book_id }}">
+                        <input type="hidden" name="quantity" value="1">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-small btn-primary">В корзину</button>
+                    </form>
+                    {% else %}
+                    <span class="help-text">Нет в наличии</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="empty-cell">Книги по акции не найдены.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+{% endblock %}

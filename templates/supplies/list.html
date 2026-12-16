@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+{% now "Y-m-d" as today %}
+
+{% block title %}Поставки{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Поставки</h1>
+        <p class="muted">Всего поставок по фильтру: {{ total }}.</p>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Оформить новую поставку</h2>
+    <form method="post" action="{% url 'catalog:supply_create' %}" class="sale-create-form">
+        {% csrf_token %}
+        <div class="form-row">
+            <label for="supplier">Поставщик</label>
+            <select id="supplier" name="supplier_id" class="input" required>
+                <option value="">Выберите поставщика</option>
+                {% for value, label in supplier_options %}
+                <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-row">
+            <label for="supply-date">Дата поставки</label>
+            <input type="date" id="supply-date" name="supply_date" class="input" value="{{ today }}" required>
+        </div>
+        <div class="form-row">
+            <button type="submit" class="btn btn-primary">Создать поставку</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <form method="get" class="filter-form">
+        <div class="form-row inline">
+            <label for="supply_id">Код поставки</label>
+            <input type="text" id="supply_id" name="supply_id" class="input input-short" value="{{ supply_filter }}">
+        </div>
+        <div class="form-row inline">
+            <label for="supplier_filter">Поставщик</label>
+            <input type="text" id="supplier_filter" name="supplier" class="input" value="{{ supplier_filter }}" placeholder="Часть названия поставщика">
+        </div>
+        <button type="submit" class="btn btn-primary">Найти</button>
+        {% if supply_filter or supplier_filter %}
+        <a href="{% url 'catalog:supply_list' %}" class="btn">Сбросить</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Код поставки</th>
+                <th>Поставщик</th>
+                <th>Дата поставки</th>
+                <th>Сумма, ₽</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.supply_id }}</td>
+                <td>{{ row.supplier_name|default:"—" }}</td>
+                <td>{{ row.supply_date|ru_date }}</td>
+                <td>{{ row.total_amount|ru_money }}</td>
+                <td class="actions-cell">
+                    <a href="{% url 'catalog:supply_detail' row.supply_id %}" class="btn btn-small btn-primary">Открыть позиции</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="empty-cell">Поставки не найдены.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+{% endblock %}

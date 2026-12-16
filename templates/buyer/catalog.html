@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load bookstore_tags %}
+
+{% block title %}Книги{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Книги</h1>
+        <p class="muted">Каталог книг магазина: откройте книгу, чтобы посмотреть сведения и отзывы.</p>
+        <p class="muted">Всего книг: {{ total }}. Страница {{ page }} из {{ pages }}.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'catalog:home' %}" class="btn">На главную</a>
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" class="filter-form">
+        <div class="form-row inline">
+            <label for="q">Поиск по названию книги</label>
+            <input type="text" id="q" name="q" class="input" value="{{ query }}" placeholder="Введите название книги или её код">
+        </div>
+        <button type="submit" class="btn btn-primary">Найти</button>
+        {% if query %}<a href="{% url 'catalog:ref_list' 'book' %}" class="btn">Сбросить</a>{% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                {% for key, label in columns %}<th>{{ label }}</th>{% endfor %}
+                <th>Подробнее</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                {% for key, label in columns %}
+                <td>{% include 'includes/cell.html' with value=row|get_item:key key=key %}</td>
+                {% endfor %}
+                <td class="actions-cell">
+                    <a href="{% url 'catalog:book_detail' row.book_id %}" class="btn btn-small btn-primary">Открыть</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9" class="empty-cell">Книги не найдены.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'includes/pagination.html' %}
+</div>
+{% endblock %}
